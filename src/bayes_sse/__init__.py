@@ -9,6 +9,8 @@ from .filters import (
     PdfApproximationFilter,
     PdfApproximationFilterResult,
     PointEstimateMethod,
+    UTWeights,
+    make_ut_weights,
 )
 from .typing import (
     ControlVector,
@@ -78,4 +80,6 @@ __all__ = [
     "StateBatch",
     "StateVector",
     "TransitionJacobians",
+    "UTWeights",
+    "make_ut_weights",
 ]

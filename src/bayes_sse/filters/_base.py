@@ -14,6 +14,8 @@ from bayes_sse.typing import (
     StateVector,
 )
 
+from ._unscented_transform import UTWeights
+
 
 class KalmanFilterState:
     """Predictions and correction terms from one call to ``estimate``.
@@ -168,14 +170,14 @@ class UnscentedTransformFilter(LocalApproximationKalmanFilter):
     def predict_observation_covariance(
         self,
         model: StateSpaceModel,
-        weights: Float64Vector,
+        weights: UTWeights,
         observation_deviations: ObservationBatch,
     ) -> CovarianceMatrix: ...
 
     @abstractmethod
     def predict_state_covariance(
         self,
-        weights: Float64Vector,
+        weights: UTWeights,
         state_deviations: StateBatch,
     ) -> CovarianceMatrix: ...
 
@@ -198,7 +200,6 @@ class UnscentedTransformFilter(LocalApproximationKalmanFilter):
     @abstractmethod
     def eval_sigma_points_offset(
         self,
-        augment_dim: int,
         state_covariance: CovarianceMatrix,
         model: StateSpaceModel,
     ) -> Float64Matrix: ...

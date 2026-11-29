@@ -8,12 +8,12 @@ from bayes_sse.inference.gssm import StateSpaceModel
 from bayes_sse.typing import (
     CovarianceMatrix,
     Float64Matrix,
-    Float64Vector,
     ObservationBatch,
     StateBatch,
 )
 
 from ._ukf import UKF
+from ._unscented_transform import UTWeights
 
 
 class SRUKF(UKF):
@@ -47,14 +47,14 @@ class SRUKF(UKF):
     def predict_observation_covariance(
         self,
         model: StateSpaceModel,
-        weights: Float64Vector,
+        weights: UTWeights,
         observation_deviations: ObservationBatch,
     ) -> CovarianceMatrix:
         return self._predict_covariance(weights, observation_deviations).T
 
     def predict_state_covariance(
         self,
-        weights: Float64Vector,
+        weights: UTWeights,
         state_deviations: StateBatch,
     ) -> CovarianceMatrix:
         return self._predict_covariance(weights, state_deviations)
@@ -70,9 +70,7 @@ class SRUKF(UKF):
         upper_factor = predicted_state_covariance
 
         for j in range(downdate_vectors.shape[1]):
-            upper_factor = cholesky_update(
-                upper_factor, downdate_vectors[:, j : j + 1], "-"
-            )
+            upper_factor = cholesky_update(upper_factor, downdate_vectors[:, j : j + 1], "-")
 
         return upper_factor.T
 
@@ -88,7 +86,6 @@ class SRUKF(UKF):
 
     def eval_sigma_points_offset(
         self,
-        augment_dim: int,
         state_covariance: CovarianceMatrix,
         model: StateSpaceModel,
     ) -> Float64Matrix:
@@ -103,17 +100,14 @@ class SRUKF(UKF):
 
     def _predict_covariance(
         self,
-        weights: Float64Vector,
+        weights: UTWeights,
         deviations: Float64Matrix,
     ) -> CovarianceMatrix:
-        weighted_deviations = np.sqrt(weights[1]) * deviations[:, :1]
-        _, upper_covariance_factor = np.linalg.qr(
-            weighted_deviations.T,
-            mode="reduced",
-        )
+        weighted_deviations = np.sqrt(weights.non_central) * deviations[:, 1:]
+        upper = cast(Float64Matrix, np.linalg.qr(weighted_deviations.T, mode="r"))
 
-        return cholesky_update(
-            upper_covariance_factor,
-            np.sqrt(abs(weights[2])) * deviations[:, 0],
-            "+" if weights[2] >= 0.0 else "-",
-        )
+        central_weight = weights.central_covariance
+        central = np.sqrt(abs(central_weight)) * deviations[:, :1]
+        sign = "+" if central_weight >= 0 else "-"
+
+        return cholesky_update(upper, central, sign)

@@ -8,7 +8,6 @@ from bayes_sse.inference.gssm import StateSpaceModel
 from bayes_sse.typing import (
     ControlVector,
     CovarianceMatrix,
-    Float64Array,
     Float64Matrix,
     Float64Vector,
     ObservationBatch,
@@ -18,6 +17,7 @@ from bayes_sse.typing import (
 )
 
 from ._base import KalmanFilterResult, KalmanFilterState, UnscentedTransformFilter
+from ._unscented_transform import UTWeights, make_ut_weights
 
 
 class UKF(UnscentedTransformFilter):
@@ -72,20 +72,11 @@ class UKF(UnscentedTransformFilter):
             and a ``KalmanFilterState`` containing the predictions, innovation, and gain.
             ``SRUKF`` returns covariance factors for the updated state and predictions.
         """
-        state_dim = model.state_dim
-        state_noise_dim = model.state_noise.dim
-
-        augmented_dim = state_dim + state_noise_dim + model.observation_noise.dim
-        n_sigma_points = 2 * augmented_dim + 1
-        _lambda = self._alpha**2 * (augmented_dim + self._kappa) - augmented_dim
-
-        weights = np.asarray([_lambda, 0.5, 0]) / (augmented_dim + _lambda)
-        weights[2] = weights[0] + (1 - self._alpha**2) + self._beta
+        _lambda = self._alpha**2 * (model.augmented_dim + self._kappa)
+        weights = make_ut_weights(model.augmented_dim, self._alpha, self._beta, self._kappa)
 
         # Generate sigma points
-        sigma_point_offsets = self.eval_sigma_points_offset(
-            augmented_dim, state_covariance, model
-        )
+        sigma_point_offsets = self.eval_sigma_points_offset(state_covariance, model)
 
         augmented_mean = np.concatenate(
             (
@@ -95,47 +86,33 @@ class UKF(UnscentedTransformFilter):
             )
         )
 
-        sigma_points = generate_symmetric_sigma_points(
-            augmented_mean, sigma_point_offsets, np.sqrt(augmented_dim + _lambda)
-        )
+        sigma_points = generate_symmetric_sigma_points(augmented_mean, sigma_point_offsets, np.sqrt(_lambda))
 
         # Propagate sigma points through state model
         predicted_state = model.transition_func(
-            sigma_points[:state_dim, :],
-            sigma_points[state_dim : state_dim + state_noise_dim, :],
+            sigma_points[: model.state_dim, :],
+            sigma_points[model.state_dim : model.state_dim + model.state_noise_dim, :],
             transition_input,
         )
-        predicted_state_mean = weights[0] * predicted_state[:, :1] + weights[
-            1
-        ] * predicted_state[:, 1:].sum(axis=1, keepdims=True)
+        predicted_state_mean = _weighted_mean(predicted_state, weights)
         state_deviations = predicted_state - predicted_state_mean
-        predicted_state_covariance = self.predict_state_covariance(
-            weights, state_deviations
-        )
+        predicted_state_covariance = self.predict_state_covariance(weights, state_deviations)
 
         # Propagate sigma points through observation model
         predicted_observation = model.observation_func(
             predicted_state,
-            sigma_points[state_dim + state_noise_dim :, :],
+            sigma_points[model.state_dim + model.state_noise_dim :, :],
             observation_input,
         )
-        predicted_observation_mean = weights[0] * predicted_observation[:, 0] + weights[
-            1
-        ] * np.sum(predicted_observation[:, 1:], axis=1)
-        observation_deviations = predicted_observation - np.tile(
-            predicted_observation_mean, n_sigma_points
-        )
-        predicted_observation_covariance = self.predict_observation_covariance(
-            model, weights, observation_deviations
-        )
+        predicted_observation_mean = _weighted_mean(predicted_observation, weights)
+        observation_deviations = predicted_observation - predicted_observation_mean
+        predicted_observation_covariance = self.predict_observation_covariance(model, weights, observation_deviations)
 
         # Correction (measurement update)
-        cross_covariance = weights[2] * np.outer(
-            state_deviations[:, 0], observation_deviations[:, 0]
-        ) + weights[1] * (state_deviations[:, 1:] @ observation_deviations[:, 1:].T)
-        filter_gain = self.eval_filter_gain(
-            cross_covariance, predicted_observation_covariance
-        )
+        central_cross = state_deviations[:, :1] @ observation_deviations[:, :1].T
+        noncentral_cross = state_deviations[:, 1:] @ observation_deviations[:, 1:].T
+        cross_covariance = weights.central_covariance * central_cross + weights.non_central * noncentral_cross
+        filter_gain = self.eval_filter_gain(cross_covariance, predicted_observation_covariance)
         innovation = model.innovation(observation, predicted_observation_mean)
 
         updated_state = predicted_state_mean + filter_gain @ innovation
@@ -160,25 +137,21 @@ class UKF(UnscentedTransformFilter):
     def predict_observation_covariance(
         self,
         model: StateSpaceModel,
-        weights: Float64Array,
+        weights: UTWeights,
         observation_deviations: ObservationBatch,
     ) -> CovarianceMatrix:
-        return (
-            weights[2] * observation_deviations[:, 0] @ observation_deviations[:, 0].T
-            + weights[1]
-            * observation_deviations[:, 1:]
-            @ observation_deviations[:, 1:].T
-        )
+        central = observation_deviations[:, :1]
+        others = observation_deviations[:, 1:]
+        return weights.central_covariance * (central @ central.T) + weights.non_central * (others @ others.T)
 
     def predict_state_covariance(
         self,
-        weights: Float64Vector,
+        weights: UTWeights,
         state_deviations: StateBatch,
     ) -> CovarianceMatrix:
-        return (
-            weights[2] * state_deviations[:, 0] @ state_deviations[:, 0].T
-            + weights[1] * state_deviations[:, 1:] @ state_deviations[:, 1:].T
-        )
+        central = state_deviations[:, :1]
+        others = state_deviations[:, 1:]
+        return weights.central_covariance * (central @ central.T) + weights.non_central * (others @ others.T)
 
     def correct_state_covariance(
         self,
@@ -187,10 +160,7 @@ class UKF(UnscentedTransformFilter):
         predicted_observation_covariance: CovarianceMatrix,
         model: StateSpaceModel,
     ) -> CovarianceMatrix:
-        return (
-            predicted_state_covariance
-            - filter_gain @ predicted_observation_covariance @ filter_gain.T
-        )
+        return predicted_state_covariance - filter_gain @ predicted_observation_covariance @ filter_gain.T
 
     def eval_filter_gain(
         self,
@@ -201,7 +171,6 @@ class UKF(UnscentedTransformFilter):
 
     def eval_sigma_points_offset(
         self,
-        augment_dim: int,
         state_covariance: CovarianceMatrix,
         model: StateSpaceModel,
     ) -> Float64Matrix:
@@ -213,3 +182,9 @@ class UKF(UnscentedTransformFilter):
                 np.linalg.cholesky(model.observation_noise.covariance),
             ),
         )
+
+
+def _weighted_mean(points: Float64Matrix, weights: UTWeights) -> Float64Vector:
+    central = points[:, :1]
+    noncentral_sum = points[:, 1:].sum(axis=1, keepdims=True)
+    return weights.central_mean * central + weights.non_central * noncentral_sum
