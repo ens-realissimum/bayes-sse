@@ -40,4 +40,4 @@ include = ["bayes_sse*"]
 testpaths = ["tests"]
 
 [tool.ruff]
-line-length = 150
+line-length = 140

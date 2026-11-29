@@ -12,7 +12,7 @@ tab_width = 4
 [*.py]
 indent_size = 4
 tab_width = 4
-max_line_length = 150
+max_line_length = 140
 
 [*.{json,toml,yaml,yml}]
 indent_size = 2
