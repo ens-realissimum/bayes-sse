@@ -84,6 +84,10 @@ class StateSpaceModel(ABC):
     def covariance_adaptation(self) -> CovarianceMatrixAdaptation | None:
         return self._covariance_adaptation
 
+    @property
+    def augmented_dim(self) -> int:
+        return self.state_dim + self.state_noise_dim + self.observation_noise_dim
+
     @overload
     @abstractmethod
     def transition_func(
@@ -253,9 +257,7 @@ class StateSpaceModel(ABC):
             return
 
         if not isinstance(self._state_noise, Gaussian):
-            raise TypeError(
-                "Adaptation is allowed only for Gaussian (not mixture) stochastic process"
-            )
+            raise TypeError("Adaptation is allowed only for Gaussian (not mixture) stochastic process")
 
         cov = self._covariance_adaptation.adapt(self._state_noise, filter_cov, **kwargs)
 
@@ -274,14 +276,10 @@ class StateSpaceModel(ABC):
         return self.state_noise.dim
 
     def set_state_noise(self, state_noise: sm.StochasticModel) -> StateSpaceModel:
-        return self.clone(
-            state_noise, self.observation_noise, self.covariance_adaptation
-        )
+        return self.clone(state_noise, self.observation_noise, self.covariance_adaptation)
 
     def set_observation_noise(
         self,
         observation_noise: sm.StochasticModel,
     ) -> StateSpaceModel:
-        return self.clone(
-            self.state_noise, observation_noise, self.covariance_adaptation
-        )
+        return self.clone(self.state_noise, observation_noise, self.covariance_adaptation)

@@ -55,16 +55,10 @@ class KF(LocalApproximationKalmanFilter):
             innovation covariance), ``innovation``, and ``filter_gain``.
         """
         # Time update (prediction)
-        f, g = model.transition_jacobians(
-            state, state_noise=model.state_noise.mean, transition_input=transition_input
-        )
+        f, g = model.transition_jacobians(state, state_noise=model.state_noise.mean, transition_input=transition_input)
 
-        predicted_state = model.transition_func(
-            state, model.state_noise.mean, transition_input
-        )
-        predicted_state_covariance = (
-            f @ state_covariance @ f.T + g @ model.state_noise.covariance @ g.T
-        )
+        predicted_state = model.transition_func(state, model.state_noise.mean, transition_input)
+        predicted_state_covariance = f @ state_covariance @ f.T + g @ model.state_noise.covariance @ g.T
 
         # Observation / measurement update (correction)
         c, h = model.observation_jacobians(
@@ -73,24 +67,14 @@ class KF(LocalApproximationKalmanFilter):
             observation_input=observation_input,
         )
 
-        predicted_observation_covariance = (
-            c @ predicted_state_covariance @ c.T
-            + h @ model.observation_noise.covariance @ h.T
-        )
-        filter_gain = divide_inv(
-            predicted_state_covariance @ c.T, predicted_observation_covariance
-        )
+        predicted_observation_covariance = c @ predicted_state_covariance @ c.T + h @ model.observation_noise.covariance @ h.T
+        filter_gain = divide_inv(predicted_state_covariance @ c.T, predicted_observation_covariance)
 
-        predicted_observation = model.observation_func(
-            predicted_state, model.observation_noise.mean, observation_input
-        )
+        predicted_observation = model.observation_func(predicted_state, model.observation_noise.mean, observation_input)
         innovation = model.innovation(observation, predicted_observation)
 
         updated_state_mean = predicted_state + filter_gain @ innovation
-        updated_state_covariance = (
-            predicted_state_covariance
-            - filter_gain @ predicted_observation_covariance @ filter_gain.T
-        )
+        updated_state_covariance = predicted_state_covariance - filter_gain @ predicted_observation_covariance @ filter_gain.T
 
         filter_state = KalmanFilterState(
             predicted_state,

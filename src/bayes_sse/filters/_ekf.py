@@ -64,12 +64,8 @@ class EKF(LocalApproximationKalmanFilter):
             observation_input=observation_input,
         )
 
-        predicted_state = model.transition_func(
-            state, model.state_noise.mean, transition_input
-        )
-        predicted_state_covariance = (
-            f @ state_covariance @ f.T + g @ model.state_noise.covariance @ g.T
-        )
+        predicted_state = model.transition_func(state, model.state_noise.mean, transition_input)
+        predicted_state_covariance = f @ state_covariance @ f.T + g @ model.state_noise.covariance @ g.T
 
         # Observation / measurement update (correction)
         c, h = model.observation_jacobians(
@@ -85,16 +81,11 @@ class EKF(LocalApproximationKalmanFilter):
         predicted_observation_covariance = c @ cross_cov + h @ r @ h.T
         filter_gain = divide_inv(cross_cov, predicted_observation_covariance)
 
-        predicted_observation = model.observation_func(
-            predicted_state, model.observation_noise.mean, observation_input
-        )
+        predicted_observation = model.observation_func(predicted_state, model.observation_noise.mean, observation_input)
         innovation = model.innovation(observation, predicted_observation)
 
         updated_state = predicted_state + filter_gain @ innovation
-        updated_state_covariance = (
-            predicted_state_covariance
-            - filter_gain @ predicted_observation_covariance @ filter_gain.T
-        )
+        updated_state_covariance = predicted_state_covariance - filter_gain @ predicted_observation_covariance @ filter_gain.T
 
         filter_state = KalmanFilterState(
             predicted_state,
