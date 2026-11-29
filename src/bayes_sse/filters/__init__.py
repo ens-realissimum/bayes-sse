@@ -1,4 +1,5 @@
 from ._base import (
+    CentralDifferenceTransformFilter,
     KalmanFilterResult,
     KalmanFilterState,
     LocalApproximationKalmanFilter,
@@ -18,6 +19,7 @@ __all__ = [
     "KF",
     "SRUKF",
     "UKF",
+    "CentralDifferenceTransformFilter",
     "KalmanFilterResult",
     "KalmanFilterState",
     "LocalApproximationKalmanFilter",

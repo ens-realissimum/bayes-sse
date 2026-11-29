@@ -203,3 +203,25 @@ class UnscentedTransformFilter(LocalApproximationKalmanFilter):
         state_covariance: CovarianceMatrix,
         model: StateSpaceModel,
     ) -> Float64Matrix: ...
+
+
+class CentralDifferenceTransformFilter(LocalApproximationKalmanFilter):
+    @abstractmethod
+    def correct_state_covariance(
+        self,
+        state_sqrt_covariance: CovarianceMatrix,
+    ) -> CovarianceMatrix: ...
+
+    @abstractmethod
+    def eval_observation_sigma_points_offsets(
+        self,
+        model: StateSpaceModel,
+        predicted_state_sqrt_covariance: CovarianceMatrix,
+    ) -> Float64Matrix: ...
+
+    @abstractmethod
+    def eval_state_sigma_points_offsets(
+        self,
+        model: StateSpaceModel,
+        state_covariance: CovarianceMatrix,
+    ) -> Float64Matrix: ...
