@@ -287,5 +287,5 @@ def cum_sum_with_last_equal_to_one(array: Float64FlatVector) -> Float64FlatVecto
 
 
 def lower_qr_covariance_factor(*blocks: Float64Matrix) -> CovarianceFactor:
-    upper = cast(CovarianceFactor, np.linalg.qr(hp.hstack(blocks).T, mode="r"))
+    upper = cast(CovarianceFactor, np.linalg.qr(np.hstack(blocks).T, mode="r"))
     return upper.T
