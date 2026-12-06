@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Literal, NewType
 
 import numpy as np
 from numpy.typing import NDArray
@@ -26,9 +26,9 @@ type ObservationBatch = Float64Matrix
 type NoiseBatch = Float64Matrix
 
 # Covariance
-type CovarianceMatrix = Float64Matrix
-type CovarianceFactor = Float64Matrix
-type CrossCovarianceMatrix = Float64Matrix
+CovarianceMatrix = NewType("CovarianceMatrix", Float64Matrix)
+CovarianceFactor = NewType("CovarianceFactor", Float64Matrix)
+CrossCovarianceMatrix = NewType("CrossCovarianceMatrix", Float64Matrix)
 
 # Particle representation
 type ParticleMatrix = StateBatch
