@@ -8,7 +8,7 @@ from ._base import (
     PointEstimateMethod,
     UnscentedTransformFilter,
 )
-from ._central_difference_transform import CDWeights, make_cd_weights
+from ._central_difference_transform import CDKFWeights, CDWeights, make_cdkf_weights
 from ._ekf import EKF
 from ._kf import KF
 from ._srukf import SRUKF
@@ -20,6 +20,7 @@ __all__ = [
     "KF",
     "SRUKF",
     "UKF",
+    "CDKFWeights",
     "CDWeights",
     "CentralDifferenceTransformFilter",
     "KalmanFilterResult",
@@ -30,6 +31,6 @@ __all__ = [
     "PointEstimateMethod",
     "UTWeights",
     "UnscentedTransformFilter",
-    "make_cd_weights",
+    "make_cdkf_weights",
     "make_ut_weights",
 ]

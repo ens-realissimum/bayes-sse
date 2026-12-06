@@ -3,6 +3,7 @@ from .filters import (
     KF,
     SRUKF,
     UKF,
+    CDKFWeights,
     CDWeights,
     CentralDifferenceTransformFilter,
     KalmanFilterResult,
@@ -12,7 +13,7 @@ from .filters import (
     PdfApproximationFilterResult,
     PointEstimateMethod,
     UTWeights,
-    make_cd_weights,
+    make_cdkf_weights,
     make_ut_weights,
 )
 from .typing import (
@@ -50,6 +51,7 @@ __all__ = [
     "KF",
     "SRUKF",
     "UKF",
+    "CDKFWeights",
     "CDWeights",
     "CentralDifferenceTransformFilter",
     "ControlVector",
@@ -86,6 +88,6 @@ __all__ = [
     "StateVector",
     "TransitionJacobians",
     "UTWeights",
-    "make_cd_weights",
+    "make_cdkf_weights",
     "make_ut_weights",
 ]
