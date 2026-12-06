@@ -1,10 +1,15 @@
 from collections.abc import Iterable
-from typing import Literal
+from typing import Literal, cast
 
 import numpy as np
 
 from bayes_sse._utils.quaternion_utils import Quaternion, quaternion
-from bayes_sse.typing import Float64FlatVector, Float64Matrix, Float64Vector
+from bayes_sse.typing import (
+    CovarianceFactor,
+    Float64FlatVector,
+    Float64Matrix,
+    Float64Vector,
+)
 
 
 def generate_symmetric_sigma_points(
@@ -21,10 +26,7 @@ def generate_symmetric_sigma_points(
         raise ValueError(f"center must have shape (n, 1), got {center.shape}")
 
     if offsets.ndim != 2 or offsets.shape[0] != center.shape[0]:
-        raise ValueError(
-            "offsets must have shape (n, k), with the same n as center; "
-            f"got center={center.shape}, offsets={offsets.shape}"
-        )
+        raise ValueError(f"offsets must have shape (n, k), with the same n as center; got center={center.shape}, offsets={offsets.shape}")
 
     scaled_offsets = scale * offsets
 
@@ -50,10 +52,7 @@ def generate_third_degree_cubature_points(
         raise ValueError(f"center must have shape (n, 1), got {center.shape}")
 
     if offsets.ndim != 2 or offsets.shape[0] != center.shape[0]:
-        raise ValueError(
-            "offsets must have shape (n, k), with the same n as center; "
-            f"got center={center.shape}, offsets={offsets.shape}"
-        )
+        raise ValueError(f"offsets must have shape (n, k), with the same n as center; got center={center.shape}, offsets={offsets.shape}")
 
     unit_offsets = np.hstack((+np.eye(center.shape[0]), -np.eye(center.shape[0])))
     return center + offsets @ unit_offsets
@@ -184,9 +183,7 @@ def cartesian_product(*arrays) -> Float64Matrix:
     :return: list of all possible combinations between different elements
     """
     dim = len(arrays)
-    return np.transpose(
-        np.meshgrid(*arrays, indexing="ij"), np.roll(np.arange(dim + 1), -1)
-    ).reshape(-1, dim)
+    return np.transpose(np.meshgrid(*arrays, indexing="ij"), np.roll(np.arange(dim + 1), -1)).reshape(-1, dim)
 
 
 def get_shape_at(
@@ -287,3 +284,8 @@ def cum_sum_with_last_equal_to(
 
 def cum_sum_with_last_equal_to_one(array: Float64FlatVector) -> Float64FlatVector:
     return cum_sum_with_last_equal_to(array, 1)
+
+
+def lower_qr_covariance_factor(*blocks: Float64Matrix) -> CovarianceFactor:
+    upper = cast(CovarianceFactor, np.linalg.qr(hp.hstack(blocks).T, mode="r"))
+    return upper.T
