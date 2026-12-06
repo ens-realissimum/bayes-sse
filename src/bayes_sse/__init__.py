@@ -1,4 +1,5 @@
 from .filters import (
+    CDKF,
     EKF,
     KF,
     SRUKF,
@@ -47,6 +48,7 @@ from .typing import (
 )
 
 __all__ = [
+    "CDKF",
     "EKF",
     "KF",
     "SRUKF",
