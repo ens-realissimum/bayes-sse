@@ -6,17 +6,18 @@ from scipy.linalg import block_diag
 from bayes_sse._utils.matrix_utils import cholesky_update, divide_inv
 from bayes_sse.inference.gssm import StateSpaceModel
 from bayes_sse.typing import (
-    CovarianceMatrix,
+    CovarianceFactor,
+    CrossCovarianceMatrix,
     Float64Matrix,
     ObservationBatch,
     StateBatch,
 )
 
-from ._ukf import UKF
+from ._ukf_base import UnscentedTransformFilter
 from ._unscented_transform import UTWeights
 
 
-class SRUKF(UKF):
+class SRUKF(UnscentedTransformFilter[CovarianceFactor]):
     """
     Square-root unscented Kalman filter.
 
@@ -49,35 +50,35 @@ class SRUKF(UKF):
         model: StateSpaceModel,
         weights: UTWeights,
         observation_deviations: ObservationBatch,
-    ) -> CovarianceMatrix:
+    ) -> CovarianceFactor:
         return self._predict_covariance(weights, observation_deviations).T
 
     def predict_state_covariance(
         self,
         weights: UTWeights,
         state_deviations: StateBatch,
-    ) -> CovarianceMatrix:
+    ) -> CovarianceFactor:
         return self._predict_covariance(weights, state_deviations)
 
     def correct_state_covariance(
         self,
         filter_gain: Float64Matrix,
-        predicted_state_covariance: CovarianceMatrix,
-        predicted_observation_covariance: CovarianceMatrix,
+        predicted_state_covariance: CovarianceFactor,
+        predicted_observation_covariance: CovarianceFactor,
         model: StateSpaceModel,
-    ) -> CovarianceMatrix:
+    ) -> CovarianceFactor:
         downdate_vectors = filter_gain @ predicted_observation_covariance
         upper_factor = predicted_state_covariance
 
         for j in range(downdate_vectors.shape[1]):
             upper_factor = cholesky_update(upper_factor, downdate_vectors[:, j : j + 1], "-")
 
-        return upper_factor.T
+        return CovarianceFactor(upper_factor.T)
 
     def eval_filter_gain(
         self,
-        cross_covariance: CovarianceMatrix,
-        predicted_observation_covariance: CovarianceMatrix,
+        cross_covariance: CrossCovarianceMatrix,
+        predicted_observation_covariance: CovarianceFactor,
     ) -> Float64Matrix:
         return divide_inv(
             divide_inv(cross_covariance, predicted_observation_covariance.T),
@@ -86,7 +87,7 @@ class SRUKF(UKF):
 
     def eval_sigma_points_offset(
         self,
-        state_covariance: CovarianceMatrix,
+        state_covariance: CovarianceFactor,
         model: StateSpaceModel,
     ) -> Float64Matrix:
         return cast(
@@ -102,7 +103,7 @@ class SRUKF(UKF):
         self,
         weights: UTWeights,
         deviations: Float64Matrix,
-    ) -> CovarianceMatrix:
+    ) -> CovarianceFactor:
         weighted_deviations = np.sqrt(weights.non_central) * deviations[:, 1:]
         upper = cast(Float64Matrix, np.linalg.qr(weighted_deviations.T, mode="r"))
 
@@ -110,4 +111,4 @@ class SRUKF(UKF):
         central = np.sqrt(abs(central_weight)) * deviations[:, :1]
         sign = "+" if central_weight >= 0 else "-"
 
-        return cholesky_update(upper, central, sign)
+        return CovarianceFactor(cholesky_update(upper, central, sign))

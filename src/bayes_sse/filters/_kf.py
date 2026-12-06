@@ -1,3 +1,5 @@
+from typing import cast
+
 from bayes_sse._utils.matrix_utils import divide_inv
 from bayes_sse.inference.gssm import StateSpaceModel
 from bayes_sse.typing import (
@@ -10,7 +12,7 @@ from bayes_sse.typing import (
 from ._base import KalmanFilterResult, KalmanFilterState, LocalApproximationKalmanFilter
 
 
-class KF(LocalApproximationKalmanFilter):
+class KF(LocalApproximationKalmanFilter[CovarianceMatrix, CovarianceMatrix]):
     """Kalman filter for linear state transitions and observations.
 
     The model's ``transition_func`` and ``observation_func`` supply the
@@ -38,7 +40,7 @@ class KF(LocalApproximationKalmanFilter):
         model: StateSpaceModel,
         transition_input: ControlVector,
         observation_input: ControlVector,
-    ) -> KalmanFilterResult:
+    ) -> KalmanFilterResult[CovarianceMatrix, CovarianceMatrix]:
         """Predict from time k-1 and correct the prediction with the observation at k.
 
         :param state: Posterior state mean at k-1, as a column vector.
@@ -58,25 +60,26 @@ class KF(LocalApproximationKalmanFilter):
         f, g = model.transition_jacobians(state, state_noise=model.state_noise.mean, transition_input=transition_input)
 
         predicted_state = model.transition_func(state, model.state_noise.mean, transition_input)
-        predicted_state_covariance = f @ state_covariance @ f.T + g @ model.state_noise.covariance @ g.T
+        predicted_state_covariance = CovarianceMatrix(f @ state_covariance @ f.T + g @ model.state_noise.covariance @ g.T)
 
         # Observation / measurement update (correction)
         c, h = model.observation_jacobians(
-            predicted_state,
-            observation_noise=model.observation_noise.mean,
-            observation_input=observation_input,
+            predicted_state, observation_noise=model.observation_noise.mean, observation_input=observation_input
         )
 
-        predicted_observation_covariance = c @ predicted_state_covariance @ c.T + h @ model.observation_noise.covariance @ h.T
+        predicted_observation_covariance = CovarianceMatrix(
+            c @ predicted_state_covariance @ c.T + h @ model.observation_noise.covariance @ h.T
+        )
         filter_gain = divide_inv(predicted_state_covariance @ c.T, predicted_observation_covariance)
 
         predicted_observation = model.observation_func(predicted_state, model.observation_noise.mean, observation_input)
         innovation = model.innovation(observation, predicted_observation)
 
         updated_state_mean = predicted_state + filter_gain @ innovation
-        updated_state_covariance = predicted_state_covariance - filter_gain @ predicted_observation_covariance @ filter_gain.T
-
-        filter_state = KalmanFilterState(
+        updated_state_covariance = CovarianceMatrix(
+            predicted_state_covariance - filter_gain @ predicted_observation_covariance @ filter_gain.T
+        )
+        filter_state = KalmanFilterState[CovarianceMatrix](
             predicted_state,
             predicted_state_covariance,
             predicted_observation,

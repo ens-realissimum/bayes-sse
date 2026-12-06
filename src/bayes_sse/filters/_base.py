@@ -5,19 +5,16 @@ from typing import Protocol
 from bayes_sse.inference.gssm import StateSpaceModel
 from bayes_sse.typing import (
     ControlVector,
+    CovarianceFactor,
     CovarianceMatrix,
     Float64Matrix,
     Float64Vector,
-    ObservationBatch,
     ObservationVector,
-    StateBatch,
     StateVector,
 )
 
-from ._unscented_transform import UTWeights
 
-
-class KalmanFilterState:
+class KalmanFilterState[PredictionT: (CovarianceMatrix, CovarianceFactor)]:
     """Predictions and correction terms from one call to ``estimate``.
 
     :param predicted_state_mean: State mean before the measurement update.
@@ -33,9 +30,9 @@ class KalmanFilterState:
     def __init__(
         self,
         predicted_state_mean: StateVector,
-        predicted_state_covariance: CovarianceMatrix,
+        predicted_state_covariance: PredictionT,
         predicted_observation_mean: ObservationVector,
-        predicted_observation_covariance: CovarianceMatrix,
+        predicted_observation_covariance: PredictionT,
         innovation: Float64Vector,
         filter_gain: Float64Matrix,
     ):
@@ -51,7 +48,7 @@ class KalmanFilterState:
         return self._predicted_state_mean
 
     @property
-    def predicted_state_covariance(self) -> CovarianceMatrix:
+    def predicted_state_covariance(self) -> PredictionT:
         return self._predicted_state_covariance
 
     @property
@@ -59,7 +56,7 @@ class KalmanFilterState:
         return self._predicted_observation_mean
 
     @property
-    def predicted_observation_covariance(self) -> CovarianceMatrix:
+    def predicted_observation_covariance(self) -> PredictionT:
         return self._predicted_observation_covariance
 
     @property
@@ -71,7 +68,10 @@ class KalmanFilterState:
         return self._filter_gain
 
 
-KalmanFilterResult = tuple[StateVector, CovarianceMatrix, KalmanFilterState]
+type KalmanFilterResult[
+    CovarianceT: (CovarianceMatrix, CovarianceFactor),
+    PredictionT: (CovarianceMatrix, CovarianceFactor),
+] = tuple[StateVector, CovarianceT, KalmanFilterState[PredictionT]]
 
 
 class PointEstimateMethod(Enum):
@@ -79,7 +79,10 @@ class PointEstimateMethod(Enum):
     median = 1
 
 
-class LocalApproximationKalmanFilter(Protocol):
+class LocalApproximationKalmanFilter[
+    CovarianceT: (CovarianceMatrix, CovarianceFactor),
+    PredictionT: (CovarianceMatrix, CovarianceFactor),
+](Protocol):
     """Interface for linear and local approximation Kalman filters.
 
     This includes filters that approximate nonlinear transformations,
@@ -93,12 +96,12 @@ class LocalApproximationKalmanFilter(Protocol):
     def estimate(
         self,
         state: StateVector,
-        state_covariance: CovarianceMatrix,
+        state_covariance: CovarianceT,
         observation: ObservationVector,
         model: StateSpaceModel,
         transition_input: ControlVector,
         observation_input: ControlVector,
-    ) -> KalmanFilterResult:
+    ) -> KalmanFilterResult[CovarianceT, PredictionT]:
         """Advance the state estimate from time k-1 to k.
 
         :param state: Posterior state mean at k-1.
@@ -165,63 +168,25 @@ class PdfApproximationFilter[ApproximationT](ABC):
         ...
 
 
-class UnscentedTransformFilter(LocalApproximationKalmanFilter):
-    @abstractmethod
-    def predict_observation_covariance(
-        self,
-        model: StateSpaceModel,
-        weights: UTWeights,
-        observation_deviations: ObservationBatch,
-    ) -> CovarianceMatrix: ...
-
-    @abstractmethod
-    def predict_state_covariance(
-        self,
-        weights: UTWeights,
-        state_deviations: StateBatch,
-    ) -> CovarianceMatrix: ...
-
+class CentralDifferenceTransformFilter[
+    CovarianceT: (CovarianceMatrix, CovarianceFactor),
+](LocalApproximationKalmanFilter):
     @abstractmethod
     def correct_state_covariance(
         self,
-        filter_gain: Float64Matrix,
-        predicted_state_covariance: CovarianceMatrix,
-        predicted_observation_covariance: CovarianceMatrix,
-        model: StateSpaceModel,
-    ) -> CovarianceMatrix: ...
-
-    @abstractmethod
-    def eval_filter_gain(
-        self,
-        cross_covariance: CovarianceMatrix,
-        predicted_observation_covariance: CovarianceMatrix,
-    ) -> Float64Matrix: ...
-
-    @abstractmethod
-    def eval_sigma_points_offset(
-        self,
-        state_covariance: CovarianceMatrix,
-        model: StateSpaceModel,
-    ) -> Float64Matrix: ...
-
-
-class CentralDifferenceTransformFilter(LocalApproximationKalmanFilter):
-    @abstractmethod
-    def correct_state_covariance(
-        self,
-        state_sqrt_covariance: CovarianceMatrix,
-    ) -> CovarianceMatrix: ...
+        lower_covariance_factor: CovarianceFactor,
+    ) -> CovarianceT: ...
 
     @abstractmethod
     def eval_observation_sigma_points_offsets(
         self,
         model: StateSpaceModel,
-        predicted_state_sqrt_covariance: CovarianceMatrix,
+        lower_covariance_factor: CovarianceFactor,
     ) -> Float64Matrix: ...
 
     @abstractmethod
     def eval_state_sigma_points_offsets(
         self,
         model: StateSpaceModel,
-        state_covariance: CovarianceMatrix,
+        state_covariance: CovarianceT,
     ) -> Float64Matrix: ...

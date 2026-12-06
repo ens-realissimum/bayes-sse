@@ -6,7 +6,6 @@ from ._base import (
     PdfApproximationFilter,
     PdfApproximationFilterResult,
     PointEstimateMethod,
-    UnscentedTransformFilter,
 )
 from ._cdkf import CDKF
 from ._central_difference_transform import CDKFWeights, CDWeights, make_cdkf_weights
@@ -14,6 +13,7 @@ from ._ekf import EKF
 from ._kf import KF
 from ._srukf import SRUKF
 from ._ukf import UKF
+from ._ukf_base import UnscentedTransformFilter
 from ._unscented_transform import UTWeights, make_ut_weights
 
 __all__ = [
