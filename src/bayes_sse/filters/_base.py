@@ -166,27 +166,3 @@ class PdfApproximationFilter[ApproximationT](ABC):
             updated distribution approximation.
         """
         ...
-
-
-class CentralDifferenceTransformFilter[
-    CovarianceT: (CovarianceMatrix, CovarianceFactor),
-](LocalApproximationKalmanFilter):
-    @abstractmethod
-    def correct_state_covariance(
-        self,
-        lower_covariance_factor: CovarianceFactor,
-    ) -> CovarianceT: ...
-
-    @abstractmethod
-    def eval_observation_sigma_points_offsets(
-        self,
-        model: StateSpaceModel,
-        lower_covariance_factor: CovarianceFactor,
-    ) -> Float64Matrix: ...
-
-    @abstractmethod
-    def eval_state_sigma_points_offsets(
-        self,
-        model: StateSpaceModel,
-        state_covariance: CovarianceT,
-    ) -> Float64Matrix: ...
