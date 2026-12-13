@@ -14,8 +14,10 @@ from .filters import (
     PdfApproximationFilter,
     PdfApproximationFilterResult,
     PointEstimateMethod,
+    ThirdDegreeCubatureRule,
     UTWeights,
     make_cdkf_weights,
+    make_third_degree_cubature_rule,
     make_ut_weights,
 )
 from .typing import (
@@ -90,8 +92,10 @@ __all__ = [
     "PointEstimateMethod",
     "StateBatch",
     "StateVector",
+    "ThirdDegreeCubatureRule",
     "TransitionJacobians",
     "UTWeights",
     "make_cdkf_weights",
+    "make_third_degree_cubature_rule",
     "make_ut_weights",
 ]

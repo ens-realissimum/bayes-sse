@@ -9,6 +9,7 @@ from ._base import (
 from ._cdkf import CDKF
 from ._cdkf_base import CentralDifferenceTransformFilter
 from ._central_difference_transform import CDKFWeights, CDWeights, make_cdkf_weights
+from ._cubature_transform import ThirdDegreeCubatureRule, make_third_degree_cubature_rule
 from ._ekf import EKF
 from ._kf import KF
 from ._srcdkf import SRCDKF
@@ -33,8 +34,10 @@ __all__ = [
     "PdfApproximationFilter",
     "PdfApproximationFilterResult",
     "PointEstimateMethod",
+    "ThirdDegreeCubatureRule",
     "UTWeights",
     "UnscentedTransformFilter",
     "make_cdkf_weights",
+    "make_third_degree_cubature_rule",
     "make_ut_weights",
 ]
