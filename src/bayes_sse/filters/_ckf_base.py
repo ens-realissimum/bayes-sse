@@ -22,7 +22,8 @@ class CubatureTransformFilter[
     CovarianceT: (CovarianceMatrix, CovarianceFactor),
 ](LocalApproximationKalmanFilter[CovarianceT, CovarianceT]):
     """
-    Third-degree cubature Kalman filter for a nonlinear state-space model.
+    Base class for the third-degree cubature Kalman filter (``CKF``) and its
+    square-root variant (``SRCKF``).
 
     ``estimate`` propagates equally weighted cubature points through
     ``model.transition_func`` and ``model.observation_func`` to estimate the
