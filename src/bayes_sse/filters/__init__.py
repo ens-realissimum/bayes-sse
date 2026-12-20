@@ -15,6 +15,7 @@ from ._cubature_transform import ThirdDegreeCubatureRule, make_third_degree_cuba
 from ._ekf import EKF
 from ._integration_rule import IntegrationRule
 from ._kf import KF
+from ._nikf_base import NumericalIntegrationKalmanFilter
 from ._srcdkf import SRCDKF
 from ._srckf import SRCKF
 from ._srukf import SRUKF
@@ -39,6 +40,7 @@ __all__ = [
     "KalmanFilterResult",
     "KalmanFilterState",
     "LocalApproximationKalmanFilter",
+    "NumericalIntegrationKalmanFilter",
     "PdfApproximationFilter",
     "PdfApproximationFilterResult",
     "PointEstimateMethod",
