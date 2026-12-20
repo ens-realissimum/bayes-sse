@@ -54,13 +54,11 @@ class KF(LocalApproximationKalmanFilter[CovarianceMatrix, CovarianceMatrix]):
             ``predicted_observation_mean``, ``predicted_observation_covariance`` (the
             innovation covariance), ``innovation``, and ``filter_gain``.
         """
-        # Time update (prediction)
         f, g = model.transition_jacobians(state, state_noise=model.state_noise.mean, transition_input=transition_input)
 
         predicted_state = model.transition_func(state, model.state_noise.mean, transition_input)
         predicted_state_covariance = CovarianceMatrix(f @ state_covariance @ f.T + g @ model.state_noise.covariance @ g.T)
 
-        # Observation / measurement update (correction)
         c, h = model.observation_jacobians(
             predicted_state, observation_noise=model.observation_noise.mean, observation_input=observation_input
         )
@@ -77,6 +75,7 @@ class KF(LocalApproximationKalmanFilter[CovarianceMatrix, CovarianceMatrix]):
         updated_state_covariance = CovarianceMatrix(
             predicted_state_covariance - filter_gain @ predicted_observation_covariance @ filter_gain.T
         )
+
         filter_state = KalmanFilterState[CovarianceMatrix](
             predicted_state,
             predicted_state_covariance,

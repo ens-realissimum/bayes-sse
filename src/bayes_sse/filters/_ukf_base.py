@@ -54,13 +54,11 @@ class UnscentedTransformFilter[
         _lambda = self._alpha**2 * (model.augmented_dim + self._kappa)
         weights = make_ut_weights(model.augmented_dim, self._alpha, self._beta, self._kappa)
 
-        # Generate sigma points
         sigma_point_offsets = self.eval_sigma_points_offset(state_covariance, model)
 
         augmented_mean = np.concatenate((state, model.state_noise.mean, model.observation_noise.mean))
         sigma_points = generate_symmetric_sigma_points(augmented_mean, sigma_point_offsets, np.sqrt(_lambda))
 
-        # Propagate sigma points through state model
         predicted_state = model.transition_func(
             sigma_points[: model.state_dim, :],
             sigma_points[model.state_dim : model.state_dim + model.state_noise_dim, :],
@@ -70,7 +68,6 @@ class UnscentedTransformFilter[
         state_deviations = predicted_state - predicted_state_mean
         predicted_state_covariance = self.predict_state_covariance(weights, state_deviations)
 
-        # Propagate sigma points through observation model
         predicted_observation = model.observation_func(
             predicted_state,
             sigma_points[model.state_dim + model.state_noise_dim :, :],
@@ -80,7 +77,6 @@ class UnscentedTransformFilter[
         observation_deviations = predicted_observation - predicted_observation_mean
         predicted_observation_covariance = self.predict_observation_covariance(model, weights, observation_deviations)
 
-        # Correction (measurement update)
         central_cross = state_deviations[:, :1] @ observation_deviations[:, :1].T
         noncentral_cross = state_deviations[:, 1:] @ observation_deviations[:, 1:].T
         cross_covariance = CrossCovarianceMatrix(weights.central_covariance * central_cross + weights.non_central * noncentral_cross)
@@ -95,7 +91,7 @@ class UnscentedTransformFilter[
             model,
         )
 
-        filter_state = KalmanFilterState(
+        filter_state = KalmanFilterState[CovarianceT](
             predicted_state_mean,
             predicted_state_covariance,
             predicted_observation_mean,

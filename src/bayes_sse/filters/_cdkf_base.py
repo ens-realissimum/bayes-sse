@@ -53,26 +53,22 @@ class CentralDifferenceTransformFilter[
         """
         weights = make_cdkf_weights(self._scale_factor, model)
 
-        # Generate sigma points for the state
         unscaled_state_offsets = self.eval_state_sigma_points_offsets(model, state_covariance)
         state_sigma_points = generate_symmetric_sigma_points(
             (np.vstack((state, model.state_noise.mean))), unscaled_state_offsets, self._scale_factor
         )
 
-        # Propagate state sigma points through state model
         predicted_state = model.transition_func(
             state_sigma_points[: model.state_dim, :], state_sigma_points[model.state_dim :, :], transition_input
         )
         predicted_state_mean, a, b = self._compute_central_difference_terms(predicted_state, weights.state_weights)
         predicted_lower_state_covariance_factor = lower_qr_covariance_factor(a, b)
 
-        # Generate sigma points for the observations
         unscaled_observation_offsets = self.eval_observation_sigma_points_offsets(model, predicted_lower_state_covariance_factor)
         observation_sigma_points = generate_symmetric_sigma_points(
             np.vstack((predicted_state_mean, model.observation_noise.mean)), unscaled_observation_offsets, self._scale_factor
         )
 
-        # Propagate observation sigma points through observation model
         predicted_observation = model.observation_func(
             observation_sigma_points[: model.state_dim, :],
             observation_sigma_points[model.state_dim :, :],
@@ -81,7 +77,6 @@ class CentralDifferenceTransformFilter[
         predicted_observation_mean, c, d = self._compute_central_difference_terms(predicted_observation, weights.observation_weights)
         lower_observation_covariance_factor = lower_qr_covariance_factor(c, d)
 
-        # Correction (measurement update)
         c_state, c_noise = np.hsplit(c, [model.state_dim])
         cross_covariance = predicted_lower_state_covariance_factor @ c_state.T
 

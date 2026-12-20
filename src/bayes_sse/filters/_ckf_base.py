@@ -102,7 +102,7 @@ class CubatureTransformFilter[
             observation_deviations,
         )
 
-        filter_state = KalmanFilterState(
+        filter_state = KalmanFilterState[CovarianceT](
             predicted_state_mean,
             predicted_state_covariance,
             predicted_observation_mean,
