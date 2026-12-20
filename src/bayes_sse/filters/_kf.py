@@ -1,5 +1,3 @@
-from typing import cast
-
 from bayes_sse._utils.matrix_utils import divide_inv
 from bayes_sse.inference.gssm import StateSpaceModel
 from bayes_sse.typing import (
