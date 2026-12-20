@@ -37,7 +37,7 @@ type ParticleIndices = np.ndarray[tuple[int], np.dtype[np.intp]]
 
 # Numerical integration
 type IntegrationPoints = Float64Matrix
-type IntegrationWeights = Float64FlatVector
+type IntegrationWeights = Float64Vector
 
 # Mixture components occupy the first axis
 type MixtureMeans = Float64Matrix
