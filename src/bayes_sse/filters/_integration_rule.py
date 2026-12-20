@@ -37,5 +37,5 @@ class IntegrationRule:
         observation_deviations: ObservationBatch,
     ) -> CrossCovarianceMatrix:
         return CrossCovarianceMatrix(
-            (state_deviations * self.weights.T) @ observation_deviations,
+            (state_deviations * self.weights.T) @ observation_deviations.T,
         )
