@@ -13,6 +13,7 @@ from ._ckf import CKF
 from ._ckf_base import CubatureTransformFilter
 from ._cubature_transform import ThirdDegreeCubatureRule, make_third_degree_cubature_rule
 from ._ekf import EKF
+from ._integration_rule import IntegrationRule
 from ._kf import KF
 from ._srcdkf import SRCDKF
 from ._srckf import SRCKF
@@ -34,6 +35,7 @@ __all__ = [
     "CDWeights",
     "CentralDifferenceTransformFilter",
     "CubatureTransformFilter",
+    "IntegrationRule",
     "KalmanFilterResult",
     "KalmanFilterState",
     "LocalApproximationKalmanFilter",
